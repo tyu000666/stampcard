@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffd84a" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16130e" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="集點卡">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>簽到集點卡</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, cheerful classroom tool; one thumb, one tap per child
+   IDEA: the paper stamp card; the teacher presses a red seal on arrival
+   PICTURE: big name tiles that take the seal; the full card opens as a sheet
+   COLOUR/TYPE: sunny yellow field, white tiles, seal red; night is warm charcoal; Noto Sans TC, seal in Noto Serif TC
+   LAYOUT: compact header + tally, filter, tile grid; bottom tab bar; sheets for card, help, confirm */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84a,#16130e);--card:light-dark(#fff,#24201a);--ink:light-dark(#2a2118,#f6efe0);--mut:light-dark(#76664b,#a89c84);--line:light-dark(#eee0b8,#3a3328);--soft:light-dark(#fff4c7,#2f2a21);--red:light-dark(#d9342b,#ff5d50);--y:#ffd84a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:14px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--soft)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,label:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+input,select,textarea{font-size:16px;min-height:48px;width:100%;border:2px solid var(--line);background:var(--card);border-radius:14px;padding:8px 14px}
+.p{background:var(--red);color:#fff}
+.wrap{max-width:1000px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) max(4vw,14px) calc(env(safe-area-inset-bottom) + 100px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.ttl{flex:1}
+h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.1;font-weight:900}
+.date{font-size:14px;color:var(--ink);opacity:.7}
+.tally{background:var(--card);border-radius:16px;padding:6px 14px;text-align:center;white-space:nowrap}
+.tally b{display:block;font-size:24px;line-height:1.2;color:var(--red);font-weight:900}
+.tally span{font-size:12px;color:var(--mut)}
+.qb{width:44px;padding:0;border-radius:50%;background:var(--card);font-size:20px}
+</style>
+<div class="wrap">
+<header>
+  <div class="ttl"><h1>簽到集點卡</h1><div class="date" id="today"></div></div>
+  <div class="tally"><b id="cnt">0</b><span>今天到了</span></div>
+  <button class="qb" id="hb" aria-label="使用說明">?</button>
+</header>
+
+<style>
+.view[hidden]{display:none}
+.banner[hidden]{display:none}
+.banner{background:var(--card);border-radius:18px;padding:14px 16px;margin-bottom:12px;display:grid;gap:8px}
+.banner h2{margin:0;font-size:18px}
+.banner p{margin:0;font-size:15px;color:var(--mut)}
+.banner .row{display:flex;flex-wrap:wrap;gap:8px}
+.banner.dark{background:var(--ink);color:var(--card)}
+.banner.dark p{color:inherit;opacity:.8}
+.banner.dark button{background:var(--bg);color:var(--ink)}
+.bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.bar input{flex:1 1 180px;width:auto}
+.seg{display:flex;background:var(--card);border-radius:14px;padding:4px;gap:4px}
+.seg button{min-height:40px;padding:0 12px;background:transparent;font-size:15px;border-radius:10px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(46%,180px),1fr));gap:12px}
+.tile{position:relative;background:var(--card);border-radius:20px;box-shadow:0 2px 0 rgba(0,0,0,.07),0 10px 22px -16px rgba(50,30,0,.5);transition:transform .12s}
+.tile:active{transform:scale(.97)}
+.tb{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;min-height:118px;padding:14px 14px 12px;background:transparent;border-radius:20px;text-align:start}
+.tn{font-size:21px;font-weight:900;line-height:1.2;padding-inline-end:36px;overflow-wrap:anywhere}
+.pr{margin-top:auto;width:100%;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);font-weight:400}
+.pr i{flex:1;height:8px;border-radius:9px;background:var(--line);overflow:hidden;display:block}
+.pr i b{display:block;height:100%;background:var(--red);border-radius:9px}
+.hint{font-size:13px;color:var(--mut);font-weight:400}
+.cb{position:absolute;top:6px;right:6px;width:40px;min-height:40px;padding:0;background:transparent;color:var(--mut)}
+.cb svg{width:22px;height:22px}
+.tile.on{background:color-mix(in srgb,var(--red) 9%,var(--card))}
+.tile.on .hint{color:var(--red);font-weight:700}
+.seal{position:absolute;right:12px;bottom:30px;width:58px;height:58px;border-radius:50%;border:3px solid var(--red);color:var(--red);display:grid;place-items:center;align-content:center;transform:rotate(-12deg);pointer-events:none;font:900 22px/1 "Noto Serif TC",serif;opacity:.9}
+.seal small{font:700 11px/1.2 "Noto Sans TC",sans-serif}
+.seal.new{animation:press .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes press{0%{transform:scale(2) rotate(-30deg);opacity:0}100%{transform:rotate(-12deg);opacity:.9}}
+.full{display:inline-block;background:var(--red);color:#fff;border-radius:8px;padding:0 8px;font-size:12px;font-weight:700}
+.empty{background:var(--card);border-radius:20px;padding:28px 20px;text-align:center;color:var(--mut)}
+.note{font-size:13px;opacity:.75;margin:0 0 10px}
+</style>
+<main>
+<section class="view" id="v-in">
+  <div class="banner" id="welcome" hidden>
+    <h2>第一次使用嗎？</h2>
+    <p>先到下方「名單」刪掉範例、加入小朋友。之後小朋友到了，點他的名字就蓋好章。資料只存在這支手機裡，記得每週到「備份」下載一份。</p>
+    <div class="row"><button class="p" id="wgo">去建立名單</button><button id="whelp">看完整說明</button><button id="wok">知道了</button></div>
+  </div>
+  <div class="banner dark" id="remind" hidden><p id="rmsg"></p><div class="row"><button id="rdl">下載備份檔</button></div></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="找名字…" aria-label="搜尋名字">
+    <div class="seg" role="group" aria-label="篩選">
+      <button data-f="all" aria-pressed="true">全部</button><button data-f="no" aria-pressed="false">還沒到</button><button data-f="yes" aria-pressed="false">已到</button>
+    </div>
+  </div>
+  <p class="note" id="sample" hidden>這三位是範例，可以到「名單」刪除。</p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.box{background:var(--card);border-radius:20px;padding:clamp(16px,3vw,24px);margin-bottom:14px}
+.box h2{margin:0 0 6px;font-size:20px}
+.box .sub{margin:0 0 12px;font-size:14px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.row input{flex:1 1 180px;width:auto}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.list li{display:flex;gap:8px;align-items:center}
+.list input{flex:1}
+.list .del{color:var(--red);background:transparent;padding:0 10px}
+.status{font-size:26px;font-weight:900;line-height:1.25;margin:0 0 4px}
+.stack{display:grid;gap:8px}
+.stack button,.stack label{width:100%;justify-content:center}
+.lb{display:flex;align-items:center;min-height:44px;border-radius:14px;padding:0 16px;font-weight:700;cursor:pointer;background:var(--soft)}
+.vh{position:absolute;opacity:0;width:1px;height:1px}
+textarea{min-height:100px;font-size:13px;font-family:ui-monospace,monospace;margin-top:8px}
+details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36px;display:flex;align-items:center}
+</style>
+<section class="view" id="v-list" hidden>
+  <div class="box">
+    <h2>加入小朋友</h2>
+    <p class="sub">可以一次貼上多個名字，用空白或逗號分開。建議用暱稱或座號。</p>
+    <form class="row" id="addf"><input id="addn" placeholder="例如：小安 小魚 3號" aria-label="新名字" maxlength="200"><button class="p">加入</button></form>
+  </div>
+  <div class="box">
+    <h2>名單（<span id="ln">0</span> 位）</h2>
+    <p class="sub">直接點名字可以修改。</p>
+    <ul class="list" id="roster"></ul>
+  </div>
+  <div class="box">
+    <h2>一張卡幾格</h2>
+    <p class="sub">集滿後，下一次蓋章會自動換一張新卡。</p>
+    <select id="slots" aria-label="一張卡的格數" style="max-width:220px"><option value="10">10 格</option><option value="20">20 格</option><option value="30">30 格</option></select>
+  </div>
+</section>
+
+<section class="view" id="v-bk" hidden>
+  <div class="box">
+    <p class="status" id="last"></p>
+    <p class="sub">資料只存在這台裝置的瀏覽器裡，不會上傳。換手機、清除瀏覽器資料就會不見，建議每週下載一份備份檔，存到「檔案」或雲端硬碟。</p>
+    <div class="stack">
+      <button class="p" id="dl">下載備份檔</button>
+      <label class="lb" for="fi">從備份檔還原</label><input type="file" id="fi" class="vh" accept=".json,application/json">
+    </div>
+  </div>
+  <div class="box">
+    <h2>出席紀錄</h2>
+    <p class="sub">每位小朋友哪幾天有來，整理成一張表，Excel 或 Google 試算表都能打開。</p>
+    <button id="csv">下載出席紀錄</button>
+  </div>
+  <div class="box">
+    <details id="alt"><summary>沒辦法下載檔案時，改用複製文字</summary>
+      <div class="row" style="margin-top:8px"><button id="cp">複製備份文字</button><button id="rs">從貼上的文字還原</button></div>
+      <textarea id="bk" aria-label="備份內容" placeholder="按「複製備份文字」會出現在這裡；要還原時把之前的備份貼進來"></textarea>
+    </details>
+  </div>
+</section>
+</main>
+</div>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);box-shadow:0 -1px 0 var(--line);padding:6px max(4vw,8px) calc(env(safe-area-inset-bottom) + 6px);display:flex;justify-content:center}
+nav div{display:flex;gap:4px;width:100%;max-width:520px}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;background:transparent;color:var(--mut);font-size:13px;padding:6px 0}
+nav button svg{width:24px;height:24px}
+nav button[aria-current=page]{color:var(--red)}
+</style>
+<nav aria-label="主要分頁"><div>
+  <button data-v="in" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><path d="M8 12.5l2.7 2.7L16 9.8"/></svg>簽到</button>
+  <button data-v="list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.4 3.4 0 010 6.4M18.5 14.8c1.6.8 2.7 2.5 3 5.2"/></svg>名單</button>
+  <button data-v="bk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4 16v3.5h16V16"/></svg>備份</button>
+</div></nav>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:9;background:rgba(15,10,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.pane{background:var(--card);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.grab{width:40px;height:5px;border-radius:5px;background:var(--line);margin:0 auto 12px}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ph h2{flex:1;margin:0;font-size:24px;font-weight:900;overflow-wrap:anywhere}
+.x{width:44px;padding:0;border-radius:50%;font-size:20px}
+.slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.s{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:13px;color:var(--mut)}
+.s.on{border:3px solid var(--red);color:var(--red);font:900 clamp(11px,3vw,14px)/1 "Noto Serif TC",serif;background:color-mix(in srgb,var(--red) 8%,transparent)}
+.facts{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-bottom:14px}
+.facts b{color:var(--ink);font-size:18px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:n}
+.steps li{background:var(--soft);border-radius:16px;padding:12px 14px 12px 54px;position:relative;counter-increment:n}
+.steps li::before{content:counter(n);position:absolute;left:12px;top:12px;width:30px;height:30px;border-radius:50%;border:3px solid var(--red);color:var(--red);display:grid;place-items:center;font:900 15px/1 "Noto Serif TC",serif}
+.steps h3{margin:0 0 2px;font-size:16px}
+.steps p{margin:0;font-size:15px}
+.fine{font-size:14px;color:var(--mut);margin:12px 0 0}
+.dbtn{display:flex;gap:8px;margin-top:6px}.dbtn button{flex:1}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--card);padding:6px 6px 6px 18px;border-radius:999px;font-weight:700;z-index:10;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 8px 24px -8px rgba(0,0,0,.4)}
+.toast[hidden]{display:none}
+.toast button{min-height:36px;background:var(--y);color:#2a2118;border-radius:999px;padding:0 14px}
+</style>
+<div class="sheet" id="card" hidden><div class="pane" role="dialog" aria-modal="true" aria-labelledby="cn">
+  <div class="grab"></div>
+  <div class="ph"><h2 id="cn"></h2><button class="x" data-close aria-label="關閉">×</button></div>
+  <div class="facts" id="cf"></div>
+  <div class="slots" id="cs"></div>
+  <div class="dbtn" id="ca"></div>
+</div></div>
+
+<div class="sheet" id="help" hidden><div class="pane" role="dialog" aria-modal="true" aria-labelledby="hn">
+  <div class="grab"></div>
+  <div class="ph"><h2 id="hn">使用說明</h2><button class="x" data-close aria-label="關閉">×</button></div>
+  <ol class="steps">
+    <li><h3>建立名單</h3><p>到下方「名單」刪掉範例，再加入小朋友。建議用暱稱或座號，不用寫全名。</p></li>
+    <li><h3>每天簽到</h3><p>小朋友到了，在「簽到」點他的名字，就會蓋上今天的章。一天只會蓋一次。</p></li>
+    <li><h3>按錯了</h3><p>剛蓋完可以按下方提示的「復原」；之後要取消，再點一次他的名字，在卡片裡按「取消今天的章」。</p></li>
+    <li><h3>看集點卡</h3><p>點名字右上角的卡片圖示，可以看到整張卡蓋了哪幾天。集滿後，下一次蓋章會自動換新卡。</p></li>
+    <li><h3>每週備份</h3><p>到「備份」按「下載備份檔」。手機會跳出分享選單，可以選「儲存到檔案」或直接傳到自己的 LINE。超過 7 天沒備份，簽到頁上方會提醒你。</p></li>
+    <li><h3>換手機或資料不見</h3><p>在新的地方打開這個頁面，到「備份」按「從備份檔還原」，選之前下載的檔案。</p></li>
+    <li><h3>請人代班</h3><p>下載備份檔傳給代班的人，他用「從備份檔還原」→「取代」接手。你回來後，請他把他的備份檔傳回來，你用「從備份檔還原」→「合併」，代班期間的章就會加進來。</p></li>
+  </ol>
+  <p class="fine">資料只存在你目前使用的這台裝置裡，不會上傳。每個人用同一個連結打開，資料都各自獨立。請固定從主畫面的圖示打開；從 LINE 或其他瀏覽器打開，會是另一份資料。加到主畫面後，沒有網路也能用。</p>
+</div></div>
+
+<div class="sheet" id="dlg" hidden><div class="pane" role="alertdialog" aria-modal="true" aria-labelledby="dmsg">
+  <div class="grab"></div>
+  <p id="dmsg" style="font-size:18px;font-weight:700;margin:6px 0 16px"></p>
+  <p id="dsub" class="fine" style="margin:-8px 0 14px" hidden></p>
+  <div class="dbtn"><button data-close>取消</button><button id="dalt" hidden></button><button class="p" id="dyes">確定</button></div>
+</div></div>
+
+<div class="toast" id="toast" hidden role="status"><span id="tmsg"></span><button id="tundo">復原</button></div>
+
+<script>
+{
+const KEY='stampcard.v1';
+const pad=n=>String(n).padStart(2,'0');
+const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const T=dkey(new Date());
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const $=id=>document.getElementById(id);
+let S=null;
+try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+if(!S||!Array.isArray(S.kids)){S={v:1,slots:20,sample:true,kids:['小安','小魚','3號'].map(n=>({id:uid(),name:n,log:[],base:0,cards:0}))};
+  const d=new Date();for(let k=1;k<=6;k++){const x=new Date(d);x.setDate(d.getDate()-k*2);S.kids[0].log.unshift(dkey(x));if(k<4)S.kids[1].log.unshift(dkey(x))}}
+const now=new Date(),wd='日一二三四五六';
+$('today').textContent=`${now.getMonth()+1} 月 ${now.getDate()} 日（${wd[now.getDay()]}）`;
+const cur=k=>k.log.slice(k.base);
+const md=s=>{const[,m,d]=s.split('-');return (+m)+'/'+(+d)};
+const kid=id=>S.kids.find(k=>k.id===id);
+const ago=s=>Math.round((new Date(T)-new Date(s))/864e5);
+let view='in',filter='all',fresh=null,openId=null,undo=null,tt;
+const cardIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="10" r="1.6"/><circle cx="12" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/><circle cx="8" cy="14.5" r="1.6"/></svg>';
+
+function render(){
+  const here=S.kids.filter(k=>k.log.includes(T));
+  $('cnt').textContent=here.length+' / '+S.kids.length;
+  $('sample').hidden=!S.sample||!S.kids.length;
+  $('welcome').hidden=!!S.helpSeen;
+  const any=S.kids.some(k=>k.log.length)&&!S.sample;
+  const n=S.lastBackup?ago(S.lastBackup):null;
+  const show=any&&(n===null||n>=7);
+  $('remind').hidden=!show||!S.helpSeen;
+  $('rmsg').textContent=n===null?'還沒有備份過，建議下載一份備份檔存起來。':`已經 ${n} 天沒備份了，建議下載一份新的。`;
+  $('last').textContent=S.lastBackup?(n===0?'今天已經備份過了':`上次備份：${n} 天前`):'還沒有備份過';
+  const q=$('q').value.trim();
+  const ks=S.kids.filter(k=>(!q||k.name.includes(q))&&(filter==='all'||(filter==='yes')===k.log.includes(T)));
+  $('grid').innerHTML=ks.length?ks.map(k=>{
+    const c=cur(k).length,on=k.log.includes(T),full=c>=S.slots,pct=Math.min(100,c/S.slots*100);
+    return `<div class="tile${on?' on':''}"><button class="tb" data-a="tap" data-id="${k.id}" aria-label="${esc(k.name)}${on?'，今天已蓋章':'，點一下蓋章'}">
+      <span class="tn">${esc(k.name)}</span><span class="hint">${on?'今天到了':'點一下蓋章'}</span>
+      <span class="pr"><i><b style="width:${pct}%"></b></i>${full?'<span class="full">集滿</span>':c+'/'+S.slots}</span></button>
+      ${on?`<span class="seal${fresh===k.id?' new':''}">到<small>${md(T)}</small></span>`:''}
+      <button class="cb" data-a="card" data-id="${k.id}" aria-label="看 ${esc(k.name)} 的集點卡">${cardIcon}</button></div>`}).join('')
+    :`<div class="empty" style="grid-column:1/-1">${!S.kids.length?'還沒有名單，到下方「名單」加入小朋友吧':q?'找不到這個名字':filter==='no'?'大家都到了！':'今天還沒有人蓋章'}</div>`;
+  $('roster').innerHTML=S.kids.map(k=>`<li><input value="${esc(k.name)}" data-id="${k.id}" aria-label="修改名字" maxlength="20"><button class="del" data-a="del" data-id="${k.id}">刪除</button></li>`).join('')||'<li class="sub">還沒有名單</li>';
+  $('ln').textContent=S.kids.length;
+  $('slots').value=S.slots;
+  if(openId)drawCard();
+  fresh=null;
+}
+function drawCard(){
+  const k=kid(openId);if(!k){close('card');return}
+  const c=cur(k),on=k.log.includes(T);
+  $('cn').textContent=k.name;
+  $('cf').innerHTML=`<span>這張卡 <b>${Math.min(c.length,S.slots)}/${S.slots}</b></span><span>第 <b>${k.cards+1}</b> 張卡</span><span>總共出席 <b>${k.log.length}</b> 天</span>`;
+  $('cs').innerHTML=Array.from({length:S.slots},(_,i)=>{const d=c[i];return d?`<div class="s on" style="transform:rotate(${((i*37)%15)-7}deg)" title="${d}">${md(d)}</div>`:`<div class="s">${i+1}</div>`}).join('');
+  $('ca').innerHTML=on?`<button data-a="un" data-id="${k.id}" style="color:var(--red)">取消今天的章</button>`:`<button class="p" data-a="st" data-id="${k.id}">蓋今天的章</button>`;
+}
+function open(id){$(id).hidden=false;const b=$(id).querySelector('[data-close],#dyes');b&&b.focus()}
+function close(id){$(id).hidden=true;if(id==='card')openId=null}
+function toast(msg,fn){clearTimeout(tt);$('tmsg').textContent=msg;undo=fn;$('tundo').hidden=!fn;$('toast').hidden=false;tt=setTimeout(()=>{$('toast').hidden=true;undo=null},4500)}
+function ask(msg,yes,o={}){$('dmsg').textContent=msg;$('dsub').hidden=!o.sub;$('dsub').textContent=o.sub||'';$('dyes').textContent=o.yes||'確定';
+  $('dyes').onclick=()=>{close('dlg');yes()};$('dalt').hidden=!o.alt;if(o.alt){$('dalt').textContent=o.alt[0];$('dalt').onclick=()=>{close('dlg');o.alt[1]()}}
+  open('dlg');$('dyes').focus()}
+function stamp(k){
+  if(k.log.includes(T))return;
+  const pv={base:k.base,cards:k.cards,pb:k.pb};
+  if(cur(k).length>=S.slots){k.pb=k.base;k.base=k.log.length;k.cards++}
+  k.log.push(T);k.log.sort();fresh=k.id;
+  if(S.sample){S.sample=false}
+  save();render();
+  const full=cur(k).length>=S.slots;
+  toast(full?`${k.name} 集滿一張卡了！`:`${k.name} 蓋好了`,()=>{k.log=k.log.filter(d=>d!==T);Object.assign(k,pv)});
+}
+function unstamp(k){
+  k.log=k.log.filter(d=>d!==T);
+  if(k.base>k.log.length||(!cur(k).length&&k.cards>0&&k.pb!=null&&k.base===k.log.length)){k.base=k.pb??0;k.cards=Math.max(0,k.cards-1);k.pb=null}
+  save();render();
+}
+function go(v){view=v;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
+  for(const b of document.querySelectorAll('nav button'))b.toggleAttribute('aria-current',b.dataset.v===v),b.dataset.v===v&&b.setAttribute('aria-current','page');
+  window.scrollTo(0,0)}
+
+document.addEventListener('click',e=>{
+  const cl=e.target.closest('[data-close]');if(cl){close(cl.closest('.sheet').id);return}
+  if(e.target.classList.contains('sheet')){close(e.target.id);return}
+  const nb=e.target.closest('nav button');if(nb){go(nb.dataset.v);return}
+  const fb=e.target.closest('.seg button');if(fb){filter=fb.dataset.f;for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b===fb);render();return}
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const k=kid(b.dataset.id);if(!k)return;const a=b.dataset.a;
+  if(a==='tap'){if(k.log.includes(T)){openId=k.id;drawCard();open('card')}else stamp(k)}
+  if(a==='card'){openId=k.id;drawCard();open('card')}
+  if(a==='st')stamp(k);
+  if(a==='un')ask(`取消 ${k.name} 今天的章？`,()=>unstamp(k));
+  if(a==='del')ask(`把 ${k.name} 從名單刪除？他的蓋章紀錄也會一起刪掉。`,()=>{const i=S.kids.indexOf(k);S.kids.splice(i,1);save();render();toast('已刪除 '+k.name,()=>{S.kids.splice(i,0,k)})});
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const s of document.querySelectorAll('.sheet:not([hidden])'))close(s.id)});
+$('tundo').onclick=()=>{if(undo){undo();save();render()}$('toast').hidden=true};
+$('roster').addEventListener('change',e=>{const k=kid(e.target.dataset.id);const v=e.target.value.trim();if(k&&v){k.name=v.slice(0,20);S.sample=false;save();render()}});
+$('addf').addEventListener('submit',e=>{e.preventDefault();const ns=$('addn').value.split(/[\s,，、;；]+/).map(s=>s.trim()).filter(Boolean);
+  if(!ns.length)return;ns.forEach(n=>S.kids.push({id:uid(),name:n.slice(0,20),log:[],base:0,cards:0}));S.sample=false;$('addn').value='';save();render();toast(`加入了 ${ns.length} 位`)});
+$('slots').addEventListener('change',e=>{S.slots=+e.target.value;save();render()});
+$('q').addEventListener('input',render);
+const seen=()=>{S.helpSeen=true;save();render()};
+$('hb').onclick=()=>open('help');
+$('whelp').onclick=()=>{open('help');seen()};
+$('wok').onclick=seen;
+$('wgo').onclick=()=>{seen();go('list');$('addn').focus()};
+
+function restore(txt){let d;try{d=JSON.parse(txt)}catch(e){}
+  if(!d||!Array.isArray(d.kids)){toast('這看起來不是集點卡的備份');return}
+  const replace=()=>{const old=S;S=d;S.slots=S.slots||20;S.sample=false;S.helpSeen=true;save();render();toast('已還原',()=>{S=old})};
+  const merge=()=>{const old=JSON.parse(JSON.stringify(S));let nk=0,ns=0;
+    if(S.sample){S.kids=[];S.sample=false}
+    for(const b of d.kids){if(!b||!Array.isArray(b.log))continue;
+      const k=S.kids.find(x=>x.id===b.id)||S.kids.find(x=>x.name===b.name);
+      if(!k){S.kids.push({id:b.id||uid(),name:String(b.name||'').slice(0,20),log:[...b.log].sort(),base:b.base||0,cards:b.cards||0});nk++;continue}
+      for(const t of b.log)if(!k.log.includes(t)){k.log.push(t);ns++}k.log.sort()}
+    S.helpSeen=true;save();render();toast(`合併好了：多了 ${ns} 個章${nk?`、${nk} 位小朋友`:''}`,()=>{S=old})};
+  ask(`這份備份裡有 ${d.kids.length} 位小朋友，要怎麼還原？`,merge,{yes:'合併',alt:['取代',replace],sub:'合併：把備份裡的章加進目前的卡片，原本的都保留（代班回來時用這個）。取代：目前的資料全部換成備份的（換手機時用這個）。'})}
+$('rs').onclick=()=>restore($('bk').value);
+$('fi').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>restore(r.result);r.readAsText(f);e.target.value=''});
+$('cp').onclick=async()=>{const t=JSON.stringify(S);$('bk').value=t;try{await navigator.clipboard.writeText(t);S.lastBackup=T;save();render();toast('已複製，貼到備忘錄保存')}catch(e){$('bk').select();toast('請長按上方文字自行複製')}};
+const mobile=matchMedia('(pointer:coarse)').matches;
+function fallback(){go('bk');$('alt').open=true;$('alt').scrollIntoView({behavior:'smooth',block:'center'});toast('沒辦法存檔案，請改用複製文字')}
+async function saveFile(name,data,ok){
+  const type=name.endsWith('.csv')?'text/csv':'application/json';
+  const blob=new Blob([data],{type});
+  if(mobile&&navigator.canShare){
+    try{const file=new File([blob],name,{type});
+      if(navigator.canShare({files:[file]})){await navigator.share({files:[file]});ok&&ok();return}}
+    catch(e){if(e&&e.name==='AbortError'){toast('已取消');return}}
+  }
+  try{const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);ok&&ok()}
+  catch(e){fallback()}}
+const backup=()=>saveFile(`集點卡備份-${T}.json`,JSON.stringify(S),()=>{S.lastBackup=T;save();render();toast('備份檔已下載')});
+$('dl').onclick=backup;$('rdl').onclick=backup;
+$('csv').onclick=()=>{const days=[...new Set(S.kids.flatMap(k=>k.log))].sort();
+  if(!days.length){toast('還沒有蓋章紀錄');return}
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['名字','出席天數',...days].map(q).join(',')].concat(S.kids.map(k=>[k.name,k.log.length,...days.map(d=>k.log.includes(d)?'✓':'')].map(q).join(',')));
+  saveFile(`出席紀錄-${T}.csv`,'﻿'+rows.join('\r\n'))};
+go('in');render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
