@@ -40,6 +40,8 @@ header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .ttl{flex:1}
 h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.1;font-weight:900}
 .date{font-size:14px;color:var(--ink);opacity:.7}
+.date{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-top:4px;padding:0 12px;background:var(--card);opacity:1;font-size:15px;white-space:nowrap}
+.date svg{width:18px;height:18px;color:var(--red)}
 .tally{background:var(--card);border-radius:16px;padding:6px 14px;text-align:center;white-space:nowrap}
 .tally b{display:block;font-size:24px;line-height:1.2;color:var(--red);font-weight:900}
 .tally span{font-size:12px;color:var(--mut)}
@@ -47,8 +49,8 @@ h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.1;font-weight:900}
 </style>
 <div class="wrap">
 <header>
-  <div class="ttl"><h1>簽到集點卡</h1><div class="date" id="today"></div></div>
-  <div class="tally"><b id="cnt">0</b><span>今天到了</span></div>
+  <div class="ttl"><h1>簽到集點卡</h1><button class="date" id="db" aria-label="選擇日期"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 2.8v4M16 2.8v4"/></svg><span id="today"></span></button></div>
+  <div class="tally"><b id="cnt">0</b><span id="cntl">今天到了</span></div>
   <button class="qb" id="hb" aria-label="使用說明">?</button>
 </header>
 
@@ -96,6 +98,7 @@ h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.1;font-weight:900}
     <div class="row"><button class="p" id="wgo">去建立名單</button><button id="whelp">看完整說明</button><button id="wok">知道了</button></div>
   </div>
   <div class="banner dark" id="remind" hidden><p id="rmsg"></p><div class="row"><button id="rdl">下載備份檔</button></div></div>
+  <div class="banner dark" id="past" hidden><p id="pmsg"></p><div class="row"><button id="pback">回到今天</button></div></div>
   <div class="bar">
     <input id="q" type="search" placeholder="找名字…" aria-label="搜尋名字">
     <div class="seg" role="group" aria-label="篩選">
@@ -116,6 +119,12 @@ h1{margin:0;font-size:clamp(26px,6vw,36px);line-height:1.1;font-weight:900}
 .list li{display:flex;gap:8px;align-items:center}
 .list input{flex:1}
 .list .del{color:var(--red);background:transparent;padding:0 10px}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;font-weight:700;font-size:18px;cursor:pointer}
+.sw span{flex:1}
+.sw input{appearance:none;-webkit-appearance:none;flex:none;width:56px;height:32px;min-height:0;padding:0;margin:0;border:0;border-radius:99px;background:var(--mut);position:relative;cursor:pointer;transition:background .15s}
+.sw input::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw input:checked{background:var(--red)}.sw input:checked::after{transform:translateX(24px)}
+.box[hidden]{display:none}
 .status{font-size:26px;font-weight:900;line-height:1.25;margin:0 0 4px}
 .stack{display:grid;gap:8px}
 .stack button,.stack label{width:100%;justify-content:center}
@@ -125,7 +134,7 @@ textarea{min-height:100px;font-size:13px;font-family:ui-monospace,monospace;marg
 details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36px;display:flex;align-items:center}
 </style>
 <section class="view" id="v-list" hidden>
-  <div class="box">
+  <div class="box" id="addbox">
     <h2>加入小朋友</h2>
     <p class="sub">可以一次貼上多個名字，用空白或逗號分開。建議用暱稱或座號。</p>
     <form class="row" id="addf"><input id="addn" placeholder="例如：小安 小魚 3號" aria-label="新名字" maxlength="200"><button class="p">加入</button></form>
@@ -134,6 +143,10 @@ details summary{cursor:pointer;font-size:14px;color:var(--mut);min-height:36px;d
     <h2>名單（<span id="ln">0</span> 位）</h2>
     <p class="sub">直接點名字可以修改。</p>
     <ul class="list" id="roster"></ul>
+  </div>
+  <div class="box">
+    <label class="sw"><span>顯示「加入小朋友」</span><input type="checkbox" role="switch" id="sadd"></label>
+    <p class="sub" style="margin:4px 0 0">平常關著，畫面比較乾淨。有新同學時再打開。</p>
   </div>
   <div class="box">
     <h2>一張卡幾格</h2>
@@ -191,6 +204,17 @@ nav button[aria-current=page]{color:var(--red)}
 .slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 14px}
 .s{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;font-size:13px;color:var(--mut)}
 .s.on{border:3px solid var(--red);color:var(--red);font:900 clamp(11px,3vw,14px)/1 "Noto Serif TC",serif;background:color-mix(in srgb,var(--red) 8%,transparent)}
+.cm{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.cm b{flex:1;text-align:center;font-size:18px}
+.cm button{width:48px;padding:0;font-size:22px}
+button:disabled{opacity:.3;cursor:default}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal span{font-size:13px;color:var(--mut);padding:4px 0}
+.cal button{min-height:50px;padding:4px 0;background:transparent;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;font-size:17px}
+.cal small{font-size:12px;min-height:14px;color:var(--red)}
+.cal .now{box-shadow:inset 0 0 0 2px var(--red)}
+.cal .sel{background:var(--red);color:#fff}.cal .sel small{color:#fff}
+@media (prefers-color-scheme:dark){.cal .sel,.cal .sel small{color:#16130e}}
 .facts{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin-bottom:14px}
 .facts b{color:var(--ink);font-size:18px}
 .steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:n}
@@ -201,6 +225,7 @@ nav button[aria-current=page]{color:var(--red)}
 .fine{font-size:14px;color:var(--mut);margin:12px 0 0}
 .dbtn{display:flex;gap:8px;margin-top:6px}.dbtn button{flex:1}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--ink);color:var(--card);padding:6px 6px 6px 18px;border-radius:999px;font-weight:700;z-index:10;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 24px);box-shadow:0 8px 24px -8px rgba(0,0,0,.4)}
+.toast{width:max-content}.toast button{flex:none;white-space:nowrap}
 .toast[hidden]{display:none}
 .toast button{min-height:36px;background:var(--y);color:#2a2118;border-radius:999px;padding:0 14px}
 </style>
@@ -212,12 +237,22 @@ nav button[aria-current=page]{color:var(--red)}
   <div class="dbtn" id="ca"></div>
 </div></div>
 
+<div class="sheet" id="calsh" hidden><div class="pane" role="dialog" aria-modal="true" aria-labelledby="calt">
+  <div class="grab"></div>
+  <div class="ph"><h2 id="calt">選擇日期</h2><button class="x" data-close aria-label="關閉">×</button></div>
+  <div class="cm"><button id="cprev" aria-label="上個月">‹</button><b id="cmon" aria-live="polite"></b><button id="cnext" aria-label="下個月">›</button></div>
+  <div class="cal" id="cal"></div>
+  <p class="fine">日期下的小字是那天到了幾位。選過去的日期，就能補蓋或取消那天的章。</p>
+  <div class="dbtn" style="margin-top:14px"><button id="ctoday">回到今天</button></div>
+</div></div>
+
 <div class="sheet" id="help" hidden><div class="pane" role="dialog" aria-modal="true" aria-labelledby="hn">
   <div class="grab"></div>
   <div class="ph"><h2 id="hn">使用說明</h2><button class="x" data-close aria-label="關閉">×</button></div>
   <ol class="steps">
-    <li><h3>建立名單</h3><p>到下方「名單」刪掉範例，再加入小朋友。建議用暱稱或座號，不用寫全名。</p></li>
+    <li><h3>建立名單</h3><p>到下方「名單」刪掉範例，再加入小朋友。建議用暱稱或座號，不用寫全名。之後有新同學，在「名單」打開「顯示加入小朋友」的開關就能再加。</p></li>
     <li><h3>每天簽到</h3><p>小朋友到了，在「簽到」點他的名字，就會蓋上今天的章。一天只會蓋一次。</p></li>
+    <li><h3>忘記蓋章，補蓋</h3><p>點最上方的日期打開月曆，選那一天，再點小朋友的名字。補完按「回到今天」。</p></li>
     <li><h3>按錯了</h3><p>剛蓋完可以按下方提示的「復原」；之後要取消，再點一次他的名字，在卡片裡按「取消今天的章」。</p></li>
     <li><h3>看集點卡</h3><p>點名字右上角的卡片圖示，可以看到整張卡蓋了哪幾天。集滿後，下一次蓋章會自動換新卡。</p></li>
     <li><h3>每週備份</h3><p>到「備份」按「下載備份檔」。手機會跳出分享選單，可以選「儲存到檔案」或直接傳到自己的 LINE。超過 7 天沒備份，簽到頁上方會提醒你。</p></li>
@@ -241,26 +276,49 @@ nav button[aria-current=page]{color:var(--red)}
 const KEY='stampcard.v1';
 const pad=n=>String(n).padStart(2,'0');
 const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
-const T=dkey(new Date());
+let T=dkey(new Date()); // T = 真正的今天
+let D=T;                  // D = 目前正在蓋章的日期（可用月曆改）
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 const $=id=>document.getElementById(id);
 let S=null;
 try{const r=localStorage.getItem(KEY);if(r)S=JSON.parse(r)}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+let bad=false; // 上一次存檔有沒有失敗
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));bad=false}catch(e){bad=true;toast('')}};
+// 整理資料：缺欄位就補上，格式不對的日期就丟掉，避免壞掉的備份讓 App 打不開
+const num=v=>Number.isInteger(v)&&v>0?v:0;
+const isDay=t=>typeof t==='string'&&/^\d{4}-\d\d-\d\d$/.test(t);
+function clean(d){const ids=new Set();
+  d.kids=d.kids.filter(k=>k&&typeof k==='object'&&String(k.name??'').trim()).map(k=>{
+    const log=[...new Set((Array.isArray(k.log)?k.log:[]).filter(isDay))].sort();
+    let id=/^[\w-]{1,40}$/.test(k.id)?String(k.id):uid();if(ids.has(id))id=uid();ids.add(id);
+    const o={id,name:String(k.name).trim().slice(0,20),log,base:Math.min(num(k.base),log.length),cards:num(k.cards)};
+    if(Number.isInteger(k.pb)&&k.pb>=0&&k.pb<=o.base)o.pb=k.pb;return o});
+  if(![10,20,30].includes(d.slots))d.slots=20;
+  if(!isDay(d.lastBackup))delete d.lastBackup;
+  return d}
 if(!S||!Array.isArray(S.kids)){S={v:1,slots:20,sample:true,kids:['小安','小魚','3號'].map(n=>({id:uid(),name:n,log:[],base:0,cards:0}))};
   const d=new Date();for(let k=1;k<=6;k++){const x=new Date(d);x.setDate(d.getDate()-k*2);S.kids[0].log.unshift(dkey(x));if(k<4)S.kids[1].log.unshift(dkey(x))}}
-const now=new Date(),wd='日一二三四五六';
-$('today').textContent=`${now.getMonth()+1} 月 ${now.getDate()} 日（${wd[now.getDay()]}）`;
+clean(S);
+const wd='日一二三四五六';
+const toDate=s=>{const[y,m,d]=s.split('-');return new Date(+y,m-1,+d)};
+const nice=s=>{const d=toDate(s);return `${d.getMonth()+1} 月 ${d.getDate()} 日（${wd[d.getDay()]}）`};
+const dayName=()=>D===T?'今天':md(D);
 const cur=k=>k.log.slice(k.base);
 const md=s=>{const[,m,d]=s.split('-');return (+m)+'/'+(+d)};
 const kid=id=>S.kids.find(k=>k.id===id);
 const ago=s=>Math.round((new Date(T)-new Date(s))/864e5);
-let view='in',filter='all',fresh=null,openId=null,undo=null,tt;
+let view='in',filter='all',fresh=null,openId=null,undo=null,tt,addOpen=false,cy,cm;
 const cardIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8" cy="10" r="1.6"/><circle cx="12" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/><circle cx="8" cy="14.5" r="1.6"/></svg>';
 
 function render(){
-  const here=S.kids.filter(k=>k.log.includes(T));
+  const here=S.kids.filter(k=>k.log.includes(D));
+  $('today').textContent=nice(D);
+  $('cntl').textContent=D===T?'今天到了':'這天到了';
+  $('past').hidden=D===T;
+  $('pmsg').textContent=`現在蓋的是 ${nice(D)} 的章`;
+  if(!S.kids.length)addOpen=true;
+  $('addbox').hidden=!addOpen;$('sadd').checked=addOpen;
   $('cnt').textContent=here.length+' / '+S.kids.length;
   $('sample').hidden=!S.sample||!S.kids.length;
   $('welcome').hidden=!!S.helpSeen;
@@ -271,15 +329,15 @@ function render(){
   $('rmsg').textContent=n===null?'還沒有備份過，建議下載一份備份檔存起來。':`已經 ${n} 天沒備份了，建議下載一份新的。`;
   $('last').textContent=S.lastBackup?(n===0?'今天已經備份過了':`上次備份：${n} 天前`):'還沒有備份過';
   const q=$('q').value.trim();
-  const ks=S.kids.filter(k=>(!q||k.name.includes(q))&&(filter==='all'||(filter==='yes')===k.log.includes(T)));
+  const ks=S.kids.filter(k=>(!q||k.name.includes(q))&&(filter==='all'||(filter==='yes')===k.log.includes(D)));
   $('grid').innerHTML=ks.length?ks.map(k=>{
-    const c=cur(k).length,on=k.log.includes(T),full=c>=S.slots,pct=Math.min(100,c/S.slots*100);
-    return `<div class="tile${on?' on':''}"><button class="tb" data-a="tap" data-id="${k.id}" aria-label="${esc(k.name)}${on?'，今天已蓋章':'，點一下蓋章'}">
-      <span class="tn">${esc(k.name)}</span><span class="hint">${on?'今天到了':'點一下蓋章'}</span>
+    const c=cur(k).length,on=k.log.includes(D),full=c>=S.slots,pct=Math.min(100,c/S.slots*100);
+    return `<div class="tile${on?' on':''}"><button class="tb" data-a="tap" data-id="${k.id}" aria-label="${esc(k.name)}${on?'，'+dayName()+'已蓋章':'，點一下蓋章'}">
+      <span class="tn">${esc(k.name)}</span><span class="hint">${on?(D===T?'今天到了':'這天到了'):'點一下蓋章'}</span>
       <span class="pr"><i><b style="width:${pct}%"></b></i>${full?'<span class="full">集滿</span>':c+'/'+S.slots}</span></button>
-      ${on?`<span class="seal${fresh===k.id?' new':''}">到<small>${md(T)}</small></span>`:''}
+      ${on?`<span class="seal${fresh===k.id?' new':''}">到<small>${md(D)}</small></span>`:''}
       <button class="cb" data-a="card" data-id="${k.id}" aria-label="看 ${esc(k.name)} 的集點卡">${cardIcon}</button></div>`}).join('')
-    :`<div class="empty" style="grid-column:1/-1">${!S.kids.length?'還沒有名單，到下方「名單」加入小朋友吧':q?'找不到這個名字':filter==='no'?'大家都到了！':'今天還沒有人蓋章'}</div>`;
+    :`<div class="empty" style="grid-column:1/-1">${!S.kids.length?'還沒有名單，到下方「名單」加入小朋友吧':q?'找不到這個名字':filter==='no'?'大家都到了！':(D===T?'今天':'這天')+'還沒有人蓋章'}</div>`;
   $('roster').innerHTML=S.kids.map(k=>`<li><input value="${esc(k.name)}" data-id="${k.id}" aria-label="修改名字" maxlength="20"><button class="del" data-a="del" data-id="${k.id}">刪除</button></li>`).join('')||'<li class="sub">還沒有名單</li>';
   $('ln').textContent=S.kids.length;
   $('slots').value=S.slots;
@@ -288,58 +346,81 @@ function render(){
 }
 function drawCard(){
   const k=kid(openId);if(!k){close('card');return}
-  const c=cur(k),on=k.log.includes(T);
+  const c=cur(k),on=k.log.includes(D);
   $('cn').textContent=k.name;
   $('cf').innerHTML=`<span>這張卡 <b>${Math.min(c.length,S.slots)}/${S.slots}</b></span><span>第 <b>${k.cards+1}</b> 張卡</span><span>總共出席 <b>${k.log.length}</b> 天</span>`;
   $('cs').innerHTML=Array.from({length:S.slots},(_,i)=>{const d=c[i];return d?`<div class="s on" style="transform:rotate(${((i*37)%15)-7}deg)" title="${d}">${md(d)}</div>`:`<div class="s">${i+1}</div>`}).join('');
-  $('ca').innerHTML=on?`<button data-a="un" data-id="${k.id}" style="color:var(--red)">取消今天的章</button>`:`<button class="p" data-a="st" data-id="${k.id}">蓋今天的章</button>`;
+  $('ca').innerHTML=on?`<button data-a="un" data-id="${k.id}" style="color:var(--red)">取消${dayName()}的章</button>`:`<button class="p" data-a="st" data-id="${k.id}">蓋${dayName()}的章</button>`;
 }
 function open(id){$(id).hidden=false;const b=$(id).querySelector('[data-close],#dyes');b&&b.focus()}
 function close(id){$(id).hidden=true;if(id==='card')openId=null}
-function toast(msg,fn){clearTimeout(tt);$('tmsg').textContent=msg;undo=fn;$('tundo').hidden=!fn;$('toast').hidden=false;tt=setTimeout(()=>{$('toast').hidden=true;undo=null},4500)}
+function toast(msg,fn){if(bad){msg='沒有存成功！手機空間可能不足，請先備份';fn=null}clearTimeout(tt);$('tmsg').textContent=msg;undo=fn;$('tundo').hidden=!fn;$('toast').hidden=false;tt=setTimeout(()=>{$('toast').hidden=true;undo=null},4500)}
 function ask(msg,yes,o={}){$('dmsg').textContent=msg;$('dsub').hidden=!o.sub;$('dsub').textContent=o.sub||'';$('dyes').textContent=o.yes||'確定';
   $('dyes').onclick=()=>{close('dlg');yes()};$('dalt').hidden=!o.alt;if(o.alt){$('dalt').textContent=o.alt[0];$('dalt').onclick=()=>{close('dlg');o.alt[1]()}}
   open('dlg');$('dyes').focus()}
+// 蓋章：蓋的是 D 這一天。log 永遠照日期排好，base 之後的章算在目前這張卡
 function stamp(k){
-  if(k.log.includes(T))return;
-  const pv={base:k.base,cards:k.cards,pb:k.pb};
-  if(cur(k).length>=S.slots){k.pb=k.base;k.base=k.log.length;k.cards++}
-  k.log.push(T);k.log.sort();fresh=k.id;
+  if(k.log.includes(D))return;
+  const pv={log:[...k.log],base:k.base,cards:k.cards,pb:k.pb};
+  while(cur(k).length>=S.slots){k.pb=k.base;k.base+=S.slots;k.cards++} // 滿了就換卡，多的章留到新卡
+  k.log.push(D);k.log.sort();fresh=k.id;
   if(S.sample){S.sample=false}
   save();render();
-  const full=cur(k).length>=S.slots;
-  toast(full?`${k.name} 集滿一張卡了！`:`${k.name} 蓋好了`,()=>{k.log=k.log.filter(d=>d!==T);Object.assign(k,pv)});
+  const full=cur(k).length>=S.slots,day=D===T?'':' '+md(D);
+  toast(full?`${k.name} 集滿一張卡了！`:`${k.name}${day} 蓋好了`,()=>Object.assign(k,pv));
 }
 function unstamp(k){
-  k.log=k.log.filter(d=>d!==T);
-  if(k.base>k.log.length||(!cur(k).length&&k.cards>0&&k.pb!=null&&k.base===k.log.length)){k.base=k.pb??0;k.cards=Math.max(0,k.cards-1);k.pb=null}
+  k.log=k.log.filter(d=>d!==D);
+  if(!cur(k).length&&k.cards>0){k.base=k.pb??Math.max(0,k.base-S.slots);k.cards--;k.pb=null} // 新卡空了就退回上一張
   save();render();
 }
-function go(v){view=v;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
+// 月曆
+function drawCal(){
+  const n=new Date(cy,cm+1,0).getDate(),first=new Date(cy,cm,1).getDay(),cnt={};
+  for(const k of S.kids)for(const d of k.log)cnt[d]=(cnt[d]||0)+1;
+  $('cmon').textContent=`${cy} 年 ${cm+1} 月`;
+  $('cnext').disabled=dkey(new Date(cy,cm+1,1))>T;
+  let h=[...wd].map(w=>`<span>${w}</span>`).join('')+'<i></i>'.repeat(first);
+  for(let i=1;i<=n;i++){const d=dkey(new Date(cy,cm,i)),c=cnt[d]||0;
+    h+=`<button data-d="${d}" class="${d===T?'now ':''}${d===D?'sel':''}"${d>T?' disabled':''}${d===D?' aria-current="date"':''} aria-label="${cm+1} 月 ${i} 日${c?`，到了 ${c} 位`:''}">${i}<small>${c||''}</small></button>`}
+  $('cal').innerHTML=h;
+}
+function moveMonth(n){const d=new Date(cy,cm+n,1);cy=d.getFullYear();cm=d.getMonth();drawCal()}
+function setDay(d){D=d;close('calsh');go('in');render()}
+// 過了午夜就換成新的今天
+function checkDay(){const t=dkey(new Date());if(t===T)return;T=t;D=t;render();if(!$('calsh').hidden)drawCal()}
+function go(v){if(v==='list'&&view!=='list'){addOpen=!!S.showAdd||!!S.sample||!S.kids.length;render()}view=v;for(const s of document.querySelectorAll('.view'))s.hidden=s.id!=='v-'+v;
   for(const b of document.querySelectorAll('nav button'))b.toggleAttribute('aria-current',b.dataset.v===v),b.dataset.v===v&&b.setAttribute('aria-current','page');
   window.scrollTo(0,0)}
 
 document.addEventListener('click',e=>{
+  checkDay();
+  const dd=e.target.closest('[data-d]');if(dd){setDay(dd.dataset.d);return}
   const cl=e.target.closest('[data-close]');if(cl){close(cl.closest('.sheet').id);return}
   if(e.target.classList.contains('sheet')){close(e.target.id);return}
   const nb=e.target.closest('nav button');if(nb){go(nb.dataset.v);return}
   const fb=e.target.closest('.seg button');if(fb){filter=fb.dataset.f;for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b===fb);render();return}
   const b=e.target.closest('button[data-a]');if(!b)return;
   const k=kid(b.dataset.id);if(!k)return;const a=b.dataset.a;
-  if(a==='tap'){if(k.log.includes(T)){openId=k.id;drawCard();open('card')}else stamp(k)}
+  if(a==='tap'){if(k.log.includes(D)){openId=k.id;drawCard();open('card')}else stamp(k)}
   if(a==='card'){openId=k.id;drawCard();open('card')}
   if(a==='st')stamp(k);
-  if(a==='un')ask(`取消 ${k.name} 今天的章？`,()=>unstamp(k));
+  if(a==='un')ask(`取消 ${k.name} ${dayName()}的章？`,()=>unstamp(k));
   if(a==='del')ask(`把 ${k.name} 從名單刪除？他的蓋章紀錄也會一起刪掉。`,()=>{const i=S.kids.indexOf(k);S.kids.splice(i,1);save();render();toast('已刪除 '+k.name,()=>{S.kids.splice(i,0,k)})});
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')for(const s of document.querySelectorAll('.sheet:not([hidden])'))close(s.id)});
 $('tundo').onclick=()=>{if(undo){undo();save();render()}$('toast').hidden=true};
-$('roster').addEventListener('change',e=>{const k=kid(e.target.dataset.id);const v=e.target.value.trim();if(k&&v){k.name=v.slice(0,20);S.sample=false;save();render()}});
-$('addf').addEventListener('submit',e=>{e.preventDefault();const ns=$('addn').value.split(/[\s,，、;；]+/).map(s=>s.trim()).filter(Boolean);
-  if(!ns.length)return;ns.forEach(n=>S.kids.push({id:uid(),name:n.slice(0,20),log:[],base:0,cards:0}));S.sample=false;$('addn').value='';save();render();toast(`加入了 ${ns.length} 位`)});
+$('roster').addEventListener('change',e=>{const k=kid(e.target.dataset.id);const v=e.target.value.trim();if(k&&v){if(S.kids.some(x=>x!==k&&x.name===v)){toast(`已經有「${v}」了，請換個名字`);render();return}k.name=v.slice(0,20);S.sample=false;save();render()}});
+$('addf').addEventListener('submit',e=>{e.preventDefault();const all=[...new Set($('addn').value.split(/[\s,，、;；]+/).filter(Boolean).map(n=>n.slice(0,20)))];
+  const ns=all.filter(n=>!S.kids.some(k=>k.name===n)),dup=all.filter(n=>!ns.includes(n));
+  if(!ns.length){if(dup.length)toast(`已經有「${dup.join('、')}」了，請換個名字`);return}ns.forEach(n=>S.kids.push({id:uid(),name:n,log:[],base:0,cards:0}));S.sample=false;$('addn').value='';save();render();toast(`加入了 ${ns.length} 位${dup.length?`，「${dup.join('、')}」已經有了`:''}`)});
 $('slots').addEventListener('change',e=>{S.slots=+e.target.value;save();render()});
 $('q').addEventListener('input',render);
 const seen=()=>{S.helpSeen=true;save();render()};
+$('sadd').onchange=e=>{S.showAdd=addOpen=e.target.checked;save();render()};
+$('db').onclick=()=>{const d=toDate(D);cy=d.getFullYear();cm=d.getMonth();drawCal();open('calsh')};
+$('cprev').onclick=()=>moveMonth(-1);$('cnext').onclick=()=>moveMonth(1);
+$('ctoday').onclick=$('pback').onclick=()=>setDay(T);
 $('hb').onclick=()=>open('help');
 $('whelp').onclick=()=>{open('help');seen()};
 $('wok').onclick=seen;
@@ -347,11 +428,13 @@ $('wgo').onclick=()=>{seen();go('list');$('addn').focus()};
 
 function restore(txt){let d;try{d=JSON.parse(txt)}catch(e){}
   if(!d||!Array.isArray(d.kids)){toast('這看起來不是集點卡的備份');return}
-  const replace=()=>{const old=S;S=d;S.slots=S.slots||20;S.sample=false;S.helpSeen=true;save();render();toast('已還原',()=>{S=old})};
+  clean(d);if(!d.kids.length){toast('這份備份裡沒有名單');return}
+  const replace=()=>{const old=S;S=d;S.sample=false;S.helpSeen=true;save();render();toast('已還原',()=>{S=old})};
   const merge=()=>{const old=JSON.parse(JSON.stringify(S));let nk=0,ns=0;
     if(S.sample){S.kids=[];S.sample=false}
-    for(const b of d.kids){if(!b||!Array.isArray(b.log))continue;
-      const k=S.kids.find(x=>x.id===b.id)||S.kids.find(x=>x.name===b.name);
+    const bid=new Set(d.kids.map(x=>x.id));
+    for(const b of d.kids){
+      const k=S.kids.find(x=>x.id===b.id)||S.kids.find(x=>x.name===b.name&&!bid.has(x.id)); // 先認編號，再認名字
       if(!k){S.kids.push({id:b.id||uid(),name:String(b.name||'').slice(0,20),log:[...b.log].sort(),base:b.base||0,cards:b.cards||0});nk++;continue}
       for(const t of b.log)if(!k.log.includes(t)){k.log.push(t);ns++}k.log.sort()}
     S.helpSeen=true;save();render();toast(`合併好了：多了 ${ns} 個章${nk?`、${nk} 位小朋友`:''}`,()=>{S=old})};
@@ -379,6 +462,8 @@ $('csv').onclick=()=>{const days=[...new Set(S.kids.flatMap(k=>k.log))].sort();
   const rows=[['名字','出席天數',...days].map(q).join(',')].concat(S.kids.map(k=>[k.name,k.log.length,...days.map(d=>k.log.includes(d)?'✓':'')].map(q).join(',')));
   saveFile(`出席紀錄-${T}.csv`,'﻿'+rows.join('\r\n'))};
 go('in');render();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkDay()});
+setInterval(checkDay,30000);
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
