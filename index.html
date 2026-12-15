@@ -242,7 +242,7 @@ button:disabled{opacity:.3;cursor:default}
   <div class="ph"><h2 id="calt">選擇日期</h2><button class="x" data-close aria-label="關閉">×</button></div>
   <div class="cm"><button id="cprev" aria-label="上個月">‹</button><b id="cmon" aria-live="polite"></b><button id="cnext" aria-label="下個月">›</button></div>
   <div class="cal" id="cal"></div>
-  <p class="fine">日期下的小字是那天到了幾位。選過去的日期，就能補蓋或取消那天的章。</p>
+  <p class="fine">日期下的小字是那天到了幾位。選過去或未來的日期，都能蓋章或取消那天的章。</p>
   <div class="dbtn" style="margin-top:14px"><button id="ctoday">回到今天</button></div>
 </div></div>
 
@@ -252,7 +252,7 @@ button:disabled{opacity:.3;cursor:default}
   <ol class="steps">
     <li><h3>建立名單</h3><p>到下方「名單」刪掉範例，再加入小朋友。建議用暱稱或座號，不用寫全名。之後有新同學，在「名單」打開「顯示加入小朋友」的開關就能再加。</p></li>
     <li><h3>每天簽到</h3><p>小朋友到了，在「簽到」點他的名字，就會蓋上今天的章。一天只會蓋一次。</p></li>
-    <li><h3>忘記蓋章，補蓋</h3><p>點最上方的日期打開月曆，選那一天，再點小朋友的名字。補完按「回到今天」。</p></li>
+    <li><h3>蓋其他天的章</h3><p>點最上方的日期打開月曆，選過去或未來的某一天，再點小朋友的名字。蓋完按「回到今天」。</p></li>
     <li><h3>按錯了</h3><p>剛蓋完可以按下方提示的「復原」；之後要取消，再點一次他的名字，在卡片裡按「取消今天的章」。</p></li>
     <li><h3>看集點卡</h3><p>點名字右上角的卡片圖示，可以看到整張卡蓋了哪幾天。集滿後，下一次蓋章會自動換新卡。</p></li>
     <li><h3>每週備份</h3><p>到「備份」按「下載備份檔」。手機會跳出分享選單，可以選「儲存到檔案」或直接傳到自己的 LINE。超過 7 天沒備份，簽到頁上方會提醒你。</p></li>
@@ -379,10 +379,9 @@ function drawCal(){
   const n=new Date(cy,cm+1,0).getDate(),first=new Date(cy,cm,1).getDay(),cnt={};
   for(const k of S.kids)for(const d of k.log)cnt[d]=(cnt[d]||0)+1;
   $('cmon').textContent=`${cy} 年 ${cm+1} 月`;
-  $('cnext').disabled=dkey(new Date(cy,cm+1,1))>T;
   let h=[...wd].map(w=>`<span>${w}</span>`).join('')+'<i></i>'.repeat(first);
   for(let i=1;i<=n;i++){const d=dkey(new Date(cy,cm,i)),c=cnt[d]||0;
-    h+=`<button data-d="${d}" class="${d===T?'now ':''}${d===D?'sel':''}"${d>T?' disabled':''}${d===D?' aria-current="date"':''} aria-label="${cm+1} 月 ${i} 日${c?`，到了 ${c} 位`:''}">${i}<small>${c||''}</small></button>`}
+    h+=`<button data-d="${d}" class="${d===T?'now ':''}${d===D?'sel':''}"${d===D?' aria-current="date"':''} aria-label="${cm+1} 月 ${i} 日${c?`，到了 ${c} 位`:''}">${i}<small>${c||''}</small></button>`}
   $('cal').innerHTML=h;
 }
 function moveMonth(n){const d=new Date(cy,cm+n,1);cy=d.getFullYear();cm=d.getMonth();drawCal()}
